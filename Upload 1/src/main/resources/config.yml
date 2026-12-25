@@ -1,0 +1,1436 @@
+# ==============================================================================
+#                                   TieredSMP
+# ==============================================================================
+#  1000 ranks. Ranks 1 to 40 are special and give bonuses. Everyone else plays
+#  vanilla. Kill a ranked player to steal their rank.
+#
+#  Text      MiniMessage format: https://docs.advntr.dev/minimessage/format.html
+#            Old colour codes such as &a do not work, write <green> instead.
+#            Set any message to "" to switch it off.
+#  Sounds    "sound volume pitch +delay". The delay is in ticks and optional.
+#            Example: "minecraft:block.note_block.pling 1.0 1.5 +4"
+#  Ticks     20 ticks = 1 second.
+#  Reload    /tieredsmp reload
+#
+#  When the plugin is updated, new options are added to this file for you. Your
+#  own values and comments stay, and the old file is kept as a backup.
+# ==============================================================================
+
+# Do not change this number. The plugin uses it to upgrade the file.
+config-version: 1
+
+# ------------------------------------------------------------------------------
+#  General
+# ------------------------------------------------------------------------------
+general:
+  # Shown wherever a message contains <prefix>.
+  prefix: "<gradient:#00FFFF:#0080FF><bold>TieredSMP</bold></gradient> <dark_gray>»</dark_gray> "
+  # Prints detailed information to the console. Also: /tieredsmp debug toggle
+  debug: false
+  # How often changed player data is written to the database.
+  auto-save-seconds: 60
+  # Reloads this file by itself a few seconds after you save it.
+  watch-config-file: false
+
+# ------------------------------------------------------------------------------
+#  Storage (a server restart is needed after changing this section)
+# ------------------------------------------------------------------------------
+storage:
+  # SQLITE needs no setup. MYSQL also works with MariaDB.
+  type: SQLITE
+  table-prefix: "tieredsmp_"
+  sqlite:
+    # File inside plugins/TieredSMP/
+    file: "data.db"
+  mysql:
+    host: "localhost"
+    port: 3306
+    database: "minecraft"
+    username: "root"
+    password: ""
+    use-ssl: false
+
+# ------------------------------------------------------------------------------
+#  Permissions
+# ------------------------------------------------------------------------------
+permissions:
+  # All admin commands and admin menus.
+  admin: "tieredsmp.admin"
+  # Player menu, rankings, info and playtime.
+  use: "tieredsmp.use"
+  # /einv
+  extra-inventory: "tieredsmp.einv"
+  # Kills by or of players with this permission never swap ranks.
+  bypass: "tieredsmp.bypass"
+
+# ------------------------------------------------------------------------------
+#  Ranks
+# ------------------------------------------------------------------------------
+ranks:
+  # Total number of ranks. Rank 1 is the best.
+  max-rank: 1000
+  # Ranks 1 to this number give bonuses.
+  special-ranks: 40
+  # How special ranks are dealt when fewer players than special ranks are online.
+  #   RANDOM   any special rank can be drawn, the ones nobody draws stay unused
+  #   COMPACT  only the best ones are dealt (5 players get ranks 1 to 5)
+  distribution: RANDOM
+  # Players who join after the start get a random rank without bonuses.
+  late-joiners-get-vanilla-rank: true
+
+  # Look and feel of each group of ranks. You can add, rename or remove groups.
+  #   rank-format   how a rank is written, <number> is the rank number
+  #   color         colour of particles and small details
+  #   boss-bar      PINK, BLUE, RED, GREEN, YELLOW, PURPLE or WHITE
+  #   announce      tells the whole server when the slot machine lands here
+  #   roll-reward   money given by the slot machine (needs Vault and an economy)
+  #   machine       the winning screen of the slot machine
+  #     digit / background   dye colours of the winning reels
+  #     lights / pattern     marquee colours, pattern: CHASE, COMET, STROBE, SPARKLE
+  #     coins                items raining down the machine, empty list = no rain
+  tiers:
+    mythic:
+      from: 1
+      to: 1
+      name: "<gradient:#FFF36B:#FF2E63><bold>MYTHIC</bold></gradient>"
+      rank-format: "<gradient:#FFF36B:#FF2E63><bold>#<number></bold></gradient>"
+      color: "#FF4D6D"
+      boss-bar: RED
+      announce: true
+      roll-reward: 0.0
+      machine:
+        headline: "<gradient:#FFF36B:#FF2E63><bold>★ JACKPOT ★</bold></gradient>"
+        digit: RED
+        background: YELLOW
+        lights: [YELLOW, RED, ORANGE, WHITE]
+        pattern: STROBE
+        coins: [NETHER_STAR, GOLD_BLOCK, DIAMOND, SUNFLOWER, GOLD_INGOT, EMERALD]
+        sounds:
+          - "minecraft:ui.toast.challenge_complete 1.0 1.0"
+          - "minecraft:item.totem.use 0.8 1.1"
+          - "minecraft:entity.firework_rocket.large_blast 1.0 1.0 +8"
+          - "minecraft:entity.firework_rocket.twinkle 1.0 1.0 +20"
+          - "minecraft:entity.ender_dragon.growl 0.4 1.6 +26"
+    legendary:
+      from: 2
+      to: 5
+      name: "<gradient:#FFD86B:#FF8C1A><bold>LEGENDARY</bold></gradient>"
+      rank-format: "<gradient:#FFD86B:#FF8C1A><bold>#<number></bold></gradient>"
+      color: "#FFB020"
+      boss-bar: YELLOW
+      announce: true
+      roll-reward: 0.0
+      machine:
+        headline: "<gradient:#FFD86B:#FF8C1A><bold>★ LEGENDARY WIN ★</bold></gradient>"
+        digit: BLACK
+        background: ORANGE
+        lights: [ORANGE, YELLOW, WHITE]
+        pattern: STROBE
+        coins: [GOLD_BLOCK, GOLD_INGOT, SUNFLOWER, GOLD_NUGGET, DIAMOND]
+        sounds:
+          - "minecraft:ui.toast.challenge_complete 1.0 1.1"
+          - "minecraft:entity.player.levelup 1.0 0.8"
+          - "minecraft:entity.firework_rocket.blast 1.0 1.0 +10"
+          - "minecraft:entity.firework_rocket.twinkle 1.0 1.2 +18"
+    epic:
+      from: 6
+      to: 10
+      name: "<gradient:#E58CFF:#8A2BE2><bold>EPIC</bold></gradient>"
+      rank-format: "<gradient:#E58CFF:#8A2BE2><bold>#<number></bold></gradient>"
+      color: "#B65CFF"
+      boss-bar: PURPLE
+      announce: true
+      roll-reward: 0.0
+      machine:
+        headline: "<gradient:#E58CFF:#8A2BE2><bold>✦ EPIC WIN ✦</bold></gradient>"
+        digit: WHITE
+        background: PURPLE
+        lights: [MAGENTA, PURPLE, PINK, WHITE]
+        pattern: CHASE
+        coins: [AMETHYST_SHARD, DIAMOND, GOLD_INGOT, LAPIS_LAZULI]
+        sounds:
+          - "minecraft:entity.player.levelup 1.0 1.0"
+          - "minecraft:block.amethyst_block.chime 1.0 1.0 +4"
+          - "minecraft:block.amethyst_block.chime 1.0 1.4 +10"
+          - "minecraft:entity.firework_rocket.twinkle 0.8 1.4 +16"
+    rare:
+      from: 11
+      to: 20
+      name: "<gradient:#7CF7FF:#1E90FF><bold>RARE</bold></gradient>"
+      rank-format: "<gradient:#7CF7FF:#1E90FF><bold>#<number></bold></gradient>"
+      color: "#38BDF8"
+      boss-bar: BLUE
+      announce: false
+      roll-reward: 0.0
+      machine:
+        headline: "<gradient:#7CF7FF:#1E90FF><bold>✦ RARE WIN ✦</bold></gradient>"
+        digit: BLACK
+        background: LIGHT_BLUE
+        lights: [LIGHT_BLUE, CYAN, BLUE, WHITE]
+        pattern: CHASE
+        coins: [DIAMOND, LAPIS_LAZULI, PRISMARINE_CRYSTALS, GOLD_NUGGET]
+        sounds:
+          - "minecraft:entity.player.levelup 1.0 1.2"
+          - "minecraft:block.note_block.chime 1.0 1.0 +4"
+          - "minecraft:block.note_block.chime 1.0 1.5 +8"
+    uncommon:
+      from: 21
+      to: 40
+      name: "<gradient:#B6FF8A:#22C55E><bold>UNCOMMON</bold></gradient>"
+      rank-format: "<gradient:#B6FF8A:#22C55E><bold>#<number></bold></gradient>"
+      color: "#4ADE80"
+      boss-bar: GREEN
+      announce: false
+      roll-reward: 0.0
+      machine:
+        headline: "<gradient:#B6FF8A:#22C55E><bold>WINNER!</bold></gradient>"
+        digit: BLACK
+        background: LIME
+        lights: [LIME, GREEN, WHITE]
+        pattern: CHASE
+        coins: [EMERALD, GOLD_NUGGET, LIME_DYE]
+        sounds:
+          - "minecraft:entity.player.levelup 0.9 1.4"
+          - "minecraft:block.note_block.bell 1.0 1.2 +4"
+    vanilla:
+      from: 41
+      to: 1000
+      name: "<#9AA5B1>VANILLA</#9AA5B1>"
+      rank-format: "<#C5CED6>#<number></#C5CED6>"
+      color: "#9AA5B1"
+      boss-bar: WHITE
+      announce: false
+      roll-reward: 0.0
+      machine:
+        headline: "<#9AA5B1><bold>NO BONUS THIS TIME</bold></#9AA5B1>"
+        digit: WHITE
+        background: GRAY
+        lights: [GRAY, LIGHT_GRAY]
+        pattern: COMET
+        coins: []
+        sounds:
+          - "minecraft:block.note_block.didgeridoo 0.8 0.8"
+          - "minecraft:block.note_block.didgeridoo 0.8 0.6 +6"
+
+# ------------------------------------------------------------------------------
+#  Bonuses for special ranks
+# ------------------------------------------------------------------------------
+#  Each list maps a rank to a value. Ranks in between are filled in smoothly, so
+#  you only write the ranks you care about. Ranks worse than the last entry get
+#  nothing. You can also edit these in game: /tieredsmp > Config
+bonuses:
+  hearts:
+    enabled: true
+    # Fill the new hearts when a player moves up.
+    heal-new-hearts: true
+    # Total hearts. Vanilla players have 10.
+    values:
+      40: 10.5
+      39: 10.75
+      38: 11
+      2: 19.75
+      1: 20
+
+  potion-duration:
+    enabled: true
+    # Also makes harmful effects such as poison last longer.
+    include-harmful-effects: true
+    # Effects from these sources keep their normal length. Examples: BEACON,
+    # CONDUIT, COMMAND, PLUGIN. Every name: https://jd.papermc.io/paper/1.21.11/
+    # (EntityPotionEffectEvent.Cause)
+    ignored-causes: []
+    # Percent of the normal duration. 100 is vanilla.
+    values:
+      40: 105
+      30: 115
+      20: 130
+      10: 160
+      5: 180
+      1: 200
+
+  experience:
+    enabled: true
+    # Extra XP in percent. 0 is vanilla, 100 is double XP.
+    values:
+      40: 5
+      30: 10
+      20: 20
+      10: 40
+      5: 75
+      1: 100
+
+  extra-inventory:
+    enabled: true
+    # Slots in /einv, 54 at most.
+    values:
+      20: 8
+      19: 10
+      18: 12
+      10: 30
+      5: 42
+      1: 54
+
+# ------------------------------------------------------------------------------
+#  Rank swapping
+# ------------------------------------------------------------------------------
+rank-swap:
+  enabled: true
+  # ALWAYS        every kill swaps ranks when either player has a special rank.
+  #               Rank 5 killing rank 18 leaves the killer with rank 18.
+  # UPGRADE_ONLY  ranks are only swapped when the killer gets a better one.
+  mode: ALWAYS
+  # The same two players can only swap once in this time. 0 = no limit.
+  same-players-cooldown-seconds: 0
+  # No swaps in these worlds.
+  disabled-worlds: []
+  # Money for stealing a better rank (needs Vault and an economy).
+  steal-reward: 0.0
+
+# ------------------------------------------------------------------------------
+#  Extra inventory (/einv)
+# ------------------------------------------------------------------------------
+#  Items in locked slots are never deleted. They come back when the player has
+#  enough slots again.
+extra-inventory:
+  # Show all 54 slots and mark the locked ones. false shows only as many rows
+  # as the player needs.
+  show-locked-slots: true
+  # Changes are saved this many seconds after the player moved an item, and again
+  # when the inventory closes.
+  save-delay-seconds: 2
+  # Saves the player's normal inventory at the same moment. This protects against
+  # lost or duplicated items after a server crash.
+  save-player-data: true
+
+# ------------------------------------------------------------------------------
+#  Playtime
+# ------------------------------------------------------------------------------
+playtime:
+  # The first time a player is seen, start from Minecraft's own play time
+  # statistic, so time played before the plugin was installed counts too.
+  import-minecraft-statistic: true
+
+# ------------------------------------------------------------------------------
+#  Slot machine animation (/tieredsmp start and /tieredsmp reroll)
+# ------------------------------------------------------------------------------
+animation:
+  # false hands out the ranks at once, with a title only.
+  enabled: true
+  # GUI  a full slot machine screen with spinning reels
+  # HUD  the reels spin in the title instead of a menu
+  screen: GUI
+  # 1.0 is normal, 2.0 is twice as fast, 0.5 is half as fast.
+  speed: 1.0
+  # What happens when a player closes the machine early.
+  #   HUD     the reels keep spinning in the title
+  #   REOPEN  the machine opens again
+  on-close: HUD
+  # Players can neither take damage nor hurt other players while their machine
+  # is running.
+  protect-players: true
+  # The menu title shows the stopped reels.
+  live-title: true
+  # With more machines than this, particles are only shown to their own player.
+  shared-particles-limit: 25
+
+  lever:
+    # Players pull the lever themselves. false starts the reels at once.
+    enabled: true
+    # The lever pulls itself after this many seconds.
+    auto-pull-seconds: 6
+
+  # Lengths in ticks at speed 1.0
+  timing:
+    intro: 70
+    power-on: 24
+    first-reel: 50
+    next-reel: 18
+    # Extra spin time while the next reel can still decide between a special rank
+    # and a normal one.
+    suspense: 28
+    win-screen: 90
+    result: 100
+
+  boss-bar:
+    enabled: true
+    # PROGRESS, NOTCHED_6, NOTCHED_10, NOTCHED_12 or NOTCHED_20
+    style: NOTCHED_20
+    # PINK, BLUE, RED, GREEN, YELLOW, PURPLE or WHITE
+    intro-color: BLUE
+    spinning-color: PURPLE
+    suspense-color: YELLOW
+    hot-color: RED
+    cold-color: WHITE
+    finale-color: YELLOW
+
+  # Dye colours of the numbers on the reels
+  reels:
+    spinning:
+      digit: WHITE
+      background: BLACK
+    blurred:
+      digit: LIGHT_GRAY
+      background: GRAY
+    neighbours:
+      digit: GRAY
+      background: BLACK
+    stopped:
+      digit: BLACK
+      background: LIGHT_BLUE
+    stopped-hot:
+      digit: BLACK
+      background: YELLOW
+    stopped-cold:
+      digit: LIGHT_GRAY
+      background: GRAY
+
+  # Marquee lights around the reels
+  #   pattern  CHASE, COMET, STROBE or SPARKLE
+  #   colors   glass colours
+  #   ticks    ticks per step, lower is faster
+  lights:
+    waiting:
+      pattern: COMET
+      colors: [WHITE, LIGHT_BLUE, BLUE, BLACK]
+      ticks: 2
+    spinning:
+      pattern: CHASE
+      colors: [MAGENTA, PURPLE, BLUE, LIGHT_BLUE]
+      ticks: 2
+    suspense:
+      pattern: CHASE
+      colors: [YELLOW, ORANGE, BLACK]
+      ticks: 3
+    hot:
+      pattern: STROBE
+      colors: [YELLOW, RED]
+      ticks: 3
+    cold:
+      pattern: COMET
+      colors: [LIGHT_GRAY, GRAY, GRAY, BLACK]
+      ticks: 3
+
+  # How many of the best new ranks are listed in chat at the end.
+  summary-size: 10
+
+# ------------------------------------------------------------------------------
+#  Where ranks are shown
+# ------------------------------------------------------------------------------
+display:
+  tab-list:
+    enabled: true
+    # <rank> <player> <tier>
+    format: "<rank> <dark_gray>|</dark_gray> <white><player></white>"
+    # Best ranks at the top of the tab list.
+    sort-by-rank: true
+  name-tag:
+    # Shows the rank above the player's head. Players who are already in a team of
+    # another plugin are left alone.
+    enabled: true
+    prefix: "<rank> "
+    # Also show ranks without bonuses.
+    show-vanilla-ranks: false
+  chat:
+    # Leave this off if another plugin formats your chat.
+    enabled: false
+    format: "<rank> <white><player></white><dark_gray>:</dark_gray> <gray><message></gray>"
+
+# ------------------------------------------------------------------------------
+#  Other plugins and services (a server restart is needed after changing this
+#  section)
+# ------------------------------------------------------------------------------
+integrations:
+  # Placeholders such as %tieredsmp_rank%. The full list is in the README.
+  placeholderapi: true
+  # Permission contexts: tieredsmp:rank, tieredsmp:tier and tieredsmp:special
+  luckperms: true
+  # Money for roll-reward and steal-reward.
+  vault: true
+  metrics:
+    # Anonymous usage numbers through bStats. Needs a plugin id: register the
+    # plugin at https://bstats.org/ and enter the id here.
+    enabled: true
+    bstats-plugin-id: 0
+  update-checker:
+    enabled: true
+    # GitHub repository as "owner/name". Empty = the repository this jar was
+    # compiled in with GitHub Actions.
+    repository: ""
+    # Tell admins when they join.
+    notify-admins: true
+
+# ------------------------------------------------------------------------------
+#  Sounds
+# ------------------------------------------------------------------------------
+sounds:
+  intro-start:
+    - "minecraft:block.beacon.activate 1.0 1.2"
+    - "minecraft:block.end_portal.spawn 0.25 1.8"
+  intro-count: ["minecraft:block.note_block.bit 1.0 1.0"]
+  machine-power-on: ["minecraft:block.beacon.power_select 1.0 1.4"]
+  lever-ready:
+    - "minecraft:block.note_block.chime 1.0 1.0"
+    - "minecraft:block.note_block.chime 1.0 1.33 +4"
+    - "minecraft:block.note_block.chime 1.0 1.68 +8"
+  lever-pull:
+    - "minecraft:block.lever.click 1.0 0.7"
+    - "minecraft:block.piston.contract 0.7 1.2 +2"
+    - "minecraft:block.grindstone.use 0.3 1.8 +5"
+  # The pitch of this sound follows the speed of the reel.
+  reel-tick: ["minecraft:block.note_block.hat 0.5 1.0"]
+  # Every stopped reel plays this a little higher than the last one.
+  reel-stop:
+    - "minecraft:block.iron_door.close 0.7 1.4"
+    - "minecraft:block.note_block.pling 1.0 0.8"
+  suspense: ["minecraft:entity.warden.heartbeat 1.0 1.0"]
+  special-guaranteed:
+    - "minecraft:block.bell.use 0.8 1.4"
+    - "minecraft:block.note_block.bell 1.0 1.2 +2"
+    - "minecraft:block.note_block.bell 1.0 1.6 +5"
+  special-lost: ["minecraft:block.note_block.bass 1.0 0.7"]
+  finale:
+    - "minecraft:ui.toast.challenge_complete 0.8 1.0"
+    - "minecraft:entity.firework_rocket.launch 0.8 1.0"
+    - "minecraft:entity.firework_rocket.large_blast 0.8 1.0 +16"
+  rank-stolen:
+    - "minecraft:entity.wither.spawn 0.35 1.6"
+    - "minecraft:entity.player.levelup 1.0 0.9 +4"
+  rank-lost:
+    - "minecraft:block.beacon.deactivate 1.0 0.9"
+    - "minecraft:block.note_block.didgeridoo 1.0 0.6 +4"
+  rank-swap-everyone: ["minecraft:entity.lightning_bolt.thunder 0.25 1.4"]
+  rank-changed: ["minecraft:block.note_block.pling 1.0 1.4"]
+  menu-open: ["minecraft:block.barrel.open 0.4 1.5"]
+  menu-click: ["minecraft:ui.button.click 0.4 1.3"]
+  menu-toggle: ["minecraft:block.note_block.bit 0.6 1.6"]
+  menu-error: ["minecraft:block.note_block.bass 0.8 0.6"]
+  einv-open: ["minecraft:block.ender_chest.open 0.6 1.3"]
+  einv-close: ["minecraft:block.ender_chest.close 0.6 1.3"]
+
+# ------------------------------------------------------------------------------
+#  Particles
+# ------------------------------------------------------------------------------
+#  type    particle name
+#  count   particles each time
+#  spread  how far they spread, in blocks
+#  speed   how fast they fly
+#  color   only for particles with a colour, such as DUST. "tier" = the rank's colour
+#  size    only for DUST
+particles:
+  intro-ring:
+    type: END_ROD
+    count: 1
+    spread: 0.0
+    speed: 0.01
+  machine-aura:
+    type: DUST
+    count: 1
+    spread: 0.05
+    speed: 0.0
+    color: "#38BDF8"
+    size: 1.0
+  win-burst:
+    type: TOTEM_OF_UNDYING
+    count: 70
+    spread: 0.5
+    speed: 0.45
+  win-helix:
+    type: DUST
+    count: 1
+    spread: 0.0
+    speed: 0.0
+    color: tier
+    size: 1.3
+  vanilla-puff:
+    type: SMOKE
+    count: 20
+    spread: 0.4
+    speed: 0.02
+  rank-stolen:
+    type: SOUL_FIRE_FLAME
+    count: 60
+    spread: 0.6
+    speed: 0.12
+  rank-stolen-helix:
+    type: DUST
+    count: 1
+    spread: 0.0
+    speed: 0.0
+    color: tier
+    size: 1.4
+  rank-lost:
+    type: LARGE_SMOKE
+    count: 40
+    spread: 0.5
+    speed: 0.05
+
+# ------------------------------------------------------------------------------
+#  Messages
+# ------------------------------------------------------------------------------
+#  <rank> is the coloured rank (#12), <number> only the number (12) and <tier>
+#  the group name. A message can be one line or a list of lines.
+messages:
+  general:
+    no-permission: "<prefix><red>You don't have permission to do that.</red>"
+    players-only: "<prefix><red>Only players in the game can use this command.</red>"
+    player-not-found: "<prefix><red>No player named <white><input></white> has joined this server.</red>"
+    player-not-online: "<prefix><red><white><player></white> is not online.</red>"
+    usage: "<prefix><gray>Usage: <white><usage></white></gray>"
+    unknown-command: "<prefix><red>Unknown command.</red> <gray>See <click:run_command:'/tieredsmp help'><white>/tieredsmp help</white></click>.</gray>"
+    invalid-rank: "<prefix><red>The rank must be a whole number from 1 to <max>.</red>"
+    data-loading: "<prefix><yellow>Your data is still loading. Try again in a moment.</yellow>"
+    storage-error: "<prefix><red>The database did not answer. Nothing was changed. The console has the details.</red>"
+    reloading: "<prefix><gray>Reloading config.yml...</gray>"
+    reloaded: "<prefix><green>Reloaded in <white><millis> ms</white>.</green>"
+    reload-failed: "<prefix><red>config.yml has an error, so the old settings stay active:</red> <gray><reason></gray>"
+    restart-needed: "<prefix><yellow>You changed the storage or integrations section. Restart the server to use the new values.</yellow>"
+    setting-saved: "<prefix><gray>Saved <white><setting></white> = <aqua><value></aqua></gray>"
+    update-available: "<prefix><yellow>Version <white><latest></white> is available</yellow> <gray>(you have <current>).</gray> <click:open_url:'<url>'><aqua><underlined>Download</underlined></aqua></click>"
+
+  labels:
+    unranked: "<#7B8794>Unranked</#7B8794>"
+    hidden-rank: "<#7B8794>#???</#7B8794>"
+    no-tier: "<#7B8794>None</#7B8794>"
+    online: "<green>Online</green>"
+    offline: "<gray>Offline</gray>"
+    enabled: "<green>On</green>"
+    disabled: "<red>Off</red>"
+    never: "never"
+    ago: "<time> ago"
+    days: "d"
+    hours: "h"
+    minutes: "m"
+    seconds: "s"
+
+  season:
+    started:
+      - ""
+      - "  <gradient:#FFD86B:#FF2E63><bold>♠ ♥  TIERED SLOTS  ♦ ♣</bold></gradient>"
+      - "  <gray>Season <white><season></white> begins. The reels decide your rank.</gray>"
+      - ""
+    already-running: "<prefix><yellow>Season <season> is already running. <click:suggest_command:'/tieredsmp start confirm'><white>/tieredsmp start confirm</white></click> wipes every rank and starts a new season.</yellow>"
+    still-spinning: "<prefix><red>The slot machines are still spinning. Wait until they are done.</red>"
+    nobody-online: "<prefix><red>Nobody is online, so there is nobody to give a rank.</red>"
+    rerolling: "<prefix><gray>Rolling again for <white><count></white> players.</gray>"
+    rerolling-one: "<prefix><gray>Rolling again for <white><player></white>.</gray>"
+    randomized: "<prefix><green>Gave <white><count></white> online players a new random rank.</green>"
+    reset-confirm: "<prefix><yellow>This removes every rank and ends the season. Extra inventories and playtime stay. <click:suggest_command:'/tieredsmp reset confirm'><white>/tieredsmp reset confirm</white></click></yellow>"
+    reset: "<prefix><green>All ranks were removed and the season has ended.</green>"
+    out-of-ranks: "<prefix><yellow><count> players got no rank because all <max> ranks are taken.</yellow>"
+    late-join: "<prefix><gray>You are <rank>. Kill a player with a special rank to take it!</gray>"
+    announce: "<prefix><white><player></white> <gray>rolled</gray> <rank> <tier>"
+    summary-header:
+      - ""
+      - "  <gradient:#00FFFF:#0080FF><bold>TOP RANKS OF SEASON <season></bold></gradient>"
+    summary-entry: "  <rank> <dark_gray>-</dark_gray> <white><player></white>"
+    summary-footer:
+      - ""
+      - "  <gray>Kill a ranked player to steal their rank.</gray>"
+      - ""
+
+  rank:
+    now: "<gradient:#00FFFF:#0080FF>You are now Rank #<number>!</gradient>"
+    now-unranked: "<prefix><gray>You no longer have a rank.</gray>"
+    set: "<prefix><green><white><player></white> is now <rank>.</green>"
+    set-with-swap: "<prefix><green><white><player></white> is now <rank>.</green> <gray><white><other></white> held it and is now <other_rank>.</gray>"
+    already-has: "<prefix><yellow><white><player></white> already has <rank>.</yellow>"
+    removed: "<prefix><green>Removed the rank of <white><player></white>.</green>"
+    has-none: "<prefix><yellow><white><player></white> has no rank.</yellow>"
+    swapped: "<prefix><green>Swapped <white><first></white> (now <first_rank>) and <white><second></white> (now <second_rank>).</green>"
+    swap-same: "<prefix><red>Pick two different players.</red>"
+    swap-nothing: "<prefix><yellow>Neither player has a rank, so there is nothing to swap.</yellow>"
+    best-already: "<prefix><yellow><white><player></white> already has the best rank.</yellow>"
+    worst-already: "<prefix><yellow><white><player></white> already has a rank without bonuses.</yellow>"
+    no-free-rank: "<prefix><red>All ranks are taken.</red>"
+    bonus-applied: "<prefix><green>Applied the bonuses of <white><player></white> again:</green> <gray><hearts> hearts, <potion> potion time, <xp> XP, <slots> extra slots.</gray>"
+    bonus-granted: "<prefix><green><white><player></white> has the bonuses of <rank> until they leave or you run</green> <white>/tieredsmp givebonus <player> clear</white>"
+    bonus-cleared: "<prefix><green><white><player></white> has their normal bonuses again.</green>"
+
+  swap:
+    broadcast:
+      - ""
+      - "  <gradient:#FF512F:#F09819><bold>Rank Swap!</bold></gradient>"
+      - "  <white><killer></white> <gray>stole Rank</gray> <rank> <gray>from</gray> <white><victim></white><gray>!</gray>"
+      - ""
+    # Used when the killer had the better rank (only in ALWAYS mode).
+    broadcast-downgrade:
+      - ""
+      - "  <gradient:#FF512F:#F09819><bold>Rank Swap!</bold></gradient>"
+      - "  <white><killer></white> <gray>killed</gray> <white><victim></white> <gray>and fell from</gray> <old_rank> <gray>to</gray> <rank><gray>.</gray>"
+      - ""
+    victim: "<prefix><gray>You lost <old_rank> to <white><killer></white> and are now <rank>.</gray>"
+
+  einv:
+    no-rank: "<prefix><red>You need rank <rank> or better to use the extra inventory.</red>"
+    no-rank-stored: "<prefix><red>You need rank <rank> or better to use the extra inventory.</red> <gray>Your <white><count></white> stored items are safe.</gray>"
+    disabled: "<prefix><red>The extra inventory is switched off on this server.</red>"
+    load-failed: "<prefix><red>Your extra inventory could not be loaded. Your items are untouched. Please tell an admin.</red>"
+    changed: "<prefix><yellow>The extra inventory was closed because its size changed. It now has <white><slots></white> slots.</yellow>"
+    viewing-empty: "<prefix><gray><white><player></white> has no extra slots, so everything is shown as locked.</gray>"
+
+  playtime:
+    own:
+      - "<gradient:#00FFFF:#0080FF><bold>Total Playtime</bold></gradient>"
+      - " <gray>Hours</gray> <white><hours></white>"
+      - " <gray>Minutes</gray> <white><minutes></white>"
+      - " <gray>Seconds</gray> <white><seconds></white>"
+    other:
+      - "<gradient:#00FFFF:#0080FF><bold>Total Playtime of <player></bold></gradient>"
+      - " <gray>Hours</gray> <white><hours></white>"
+      - " <gray>Minutes</gray> <white><minutes></white>"
+      - " <gray>Seconds</gray> <white><seconds></white>"
+
+  info:
+    - ""
+    - " <gradient:#00FFFF:#0080FF><bold><player></bold></gradient> <dark_gray>(</dark_gray><status><dark_gray>)</dark_gray>"
+    - " <gray>Rank</gray> <rank> <tier>"
+    - " <gray>Best rank</gray> <best_rank>"
+    - " <gray>Hearts</gray> <red><hearts></red> <gray>Potions</gray> <light_purple><potion></light_purple> <gray>XP</gray> <green><xp></green> <gray>Extra slots</gray> <aqua><slots></aqua>"
+    - " <gray>Kills</gray> <white><kills></white> <gray>Deaths</gray> <white><deaths></white> <gray>Rank swaps</gray> <white><swaps></white>"
+    - " <gray>Ranks stolen</gray> <white><stolen></white> <gray>Ranks lost</gray> <white><lost></white>"
+    - " <gray>Playtime</gray> <white><playtime></white>"
+    - " <gray>Last rank change</gray> <white><last_change></white>"
+    - ""
+
+  list:
+    header: "<gradient:#00FFFF:#0080FF><bold>Rankings</bold></gradient> <gray>page <white><page></white> of <white><pages></white></gray>"
+    entry: " <rank> <white><player></white> <dark_gray>|</dark_gray> <gray><playtime></gray>"
+    empty: "<prefix><gray>Nobody has a rank yet. An admin can start a season with <white>/tieredsmp start</white>.</gray>"
+    footer: "<gray>Next page: <click:run_command:'/tieredsmp list <next>'><white>/tieredsmp list <next></white></click></gray>"
+
+  help:
+    header: "<gradient:#00FFFF:#0080FF><bold>TieredSMP</bold></gradient> <gray><version></gray>"
+    entry: " <click:suggest_command:'<suggestion>'><white><command></white></click> <dark_gray>-</dark_gray> <gray><description></gray>"
+
+  debug:
+    enabled: "<prefix><green>Debug logging is on. Details are printed to the console.</green>"
+    disabled: "<prefix><gray>Debug logging is off.</gray>"
+    preview: "<prefix><gray>Showing the slot machine with rank <white><number></white>. Your real rank does not change.</gray>"
+    report:
+      - "<gradient:#00FFFF:#0080FF><bold>TieredSMP debug</bold></gradient> <gray><version> (<commit>) on <server></gray>"
+      - " <gray>Season</gray> <white><season></white> <gray>running</gray> <white><running></white> <gray>machines</gray> <white><machines></white>"
+      - " <gray>Ranked players</gray> <white><ranked></white> <gray>loaded profiles</gray> <white><profiles></white> <gray>open extra inventories</gray> <white><einv></white>"
+      - " <gray>Database</gray> <white><database></white> <gray>queue</gray> <white><queue></white> <gray>last write</gray> <white><write_millis> ms</white> <gray>errors</gray> <white><errors></white>"
+      - " <gray>TPS</gray> <white><tps></white> <gray>tick time</gray> <white><mspt> ms</white> <gray>memory</gray> <white><memory></white>"
+      - " <gray>Hooks</gray> <white><hooks></white>"
+
+  # Titles, action bars and boss bars of the slot machine
+  machine:
+    intro-title: "<gradient:#FFF36B:#FF2E63:#8A2BE2:#FFF36B:<phase>><bold>TIERED SMP</bold></gradient>"
+    intro-subtitle: "<gray>Season <white><season></white> - the reels decide your rank</gray>"
+    countdown-title: "<gradient:#00FFFF:#0080FF><bold><count></bold></gradient>"
+    countdown-subtitle: "<gray>Get ready to roll...</gray>"
+    boss-bar-intro: "<gradient:#FFF36B:#FF2E63><bold>♠ ♥ TIERED SLOTS ♦ ♣</bold></gradient>"
+    boss-bar-waiting: "<yellow><bold>Pull the lever!</bold></yellow> <gray><seconds></gray>"
+    boss-bar-spinning: "<gradient:#E58CFF:#7CF7FF><bold>Rolling...</bold></gradient> <gray>reel <white><reel></white> of <white><reels></white></gray>"
+    boss-bar-suspense: "<gold><bold>A special rank is still possible!</bold></gold>"
+    boss-bar-hot: "<gradient:#FFF36B:#FF2E63><bold>SPECIAL RANK GUARANTEED!</bold></gradient>"
+    boss-bar-cold: "<gray>The last reels are stopping...</gray>"
+    boss-bar-result: "<gray>Final Rank</gray> <rank> <tier>"
+    boss-bar-finale: "<gradient:#FFF36B:#FF2E63><bold>Season <season> has begun!</bold></gradient>"
+    action-bar-range: "<gray>Possible ranks:</gray> <white><from></white> <gray>to</gray> <white><to></white>"
+    action-bar-waiting: "<gray>Click the lever or the green button</gray>"
+    hud-subtitle: "<gray>Rolling...</gray>"
+    result-title: "<rank>"
+    result-subtitle: "<red>❤ <hearts></red>  <light_purple>⚗ <potion></light_purple>  <green>✦ <xp></green>  <aqua>▣ <slots></aqua>"
+    result-title-vanilla: "<rank>"
+    result-subtitle-vanilla: "<gray>Steal a special rank by killing its owner</gray>"
+
+  # Title after a rank swap. <player> is the other player.
+  swap-title:
+    stolen-subtitle: "<gradient:#FF512F:#F09819><bold>RANK STOLEN</bold></gradient> <gray>from <player></gray>"
+    traded-subtitle: "<gray>You now have the rank of <player></gray>"
+    lost-subtitle: "<gray>Your rank was stolen by</gray> <red><player></red>"
+
+# ------------------------------------------------------------------------------
+#  Menus
+# ------------------------------------------------------------------------------
+#  slot      0 to 53, counted from the top left. A list fills several slots, []
+#            hides the item.
+#  material  item name, see https://jd.papermc.io/paper/1.21.11/org/bukkit/Material.html
+#  glow      true gives the item an enchanted shine
+gui:
+  # Glass around the menus. The colours alternate.
+  border: [BLUE_STAINED_GLASS_PANE, CYAN_STAINED_GLASS_PANE]
+  # Item in unused slots. AIR leaves them empty.
+  filler: BLACK_STAINED_GLASS_PANE
+
+  # Buttons used in several menus
+  common:
+    title: ""
+    rows: 6
+    items:
+      close:
+        slot: 49
+        material: BARRIER
+        name: "<red><bold>Close</bold></red>"
+      back:
+        slot: 45
+        material: SPECTRAL_ARROW
+        name: "<yellow><bold>Back</bold></yellow>"
+      previous:
+        slot: 48
+        material: ARROW
+        name: "<yellow>Previous page</yellow>"
+        lore: ["<gray>Page <page> of <pages></gray>"]
+      next:
+        slot: 50
+        material: ARROW
+        name: "<yellow>Next page</yellow>"
+        lore: ["<gray>Page <page> of <pages></gray>"]
+
+  # The slot machine. Positions are fixed, looks can be changed.
+  machine:
+    title: "<#5B21B6><bold>♠ ♥ Tiered Slots ♦ ♣</bold></#5B21B6>"
+    rows: 6
+    titles:
+      waiting: "<#5B21B6><bold>♠ ♥ Pull the lever! ♦ ♣</bold></#5B21B6>"
+      spinning: "<#5B21B6><bold>Rolling</bold></#5B21B6> <#374151><reels></#374151>"
+      result: "<headline>"
+    items:
+      logo:
+        material: NETHER_STAR
+        name: "<gradient:#FFF36B:#FF2E63><bold>TIERED SLOTS</bold></gradient>"
+        lore:
+          - "<gray>Season <white><season></white></gray>"
+          - "<gray>Possible ranks: <white><from></white> to <white><to></white></gray>"
+      payline:
+        material: SPECTRAL_ARROW
+        name: "<yellow>Winning line</yellow>"
+      separator:
+        material: BLACK_STAINED_GLASS_PANE
+      payline-separator:
+        material: YELLOW_STAINED_GLASS_PANE
+      panel:
+        material: BLACK_STAINED_GLASS_PANE
+      lever-knob:
+        material: REDSTONE_BLOCK
+        name: "<red><bold>Pull the lever</bold></red>"
+      lever-rod:
+        material: END_ROD
+        name: "<red><bold>Pull the lever</bold></red>"
+      lever-empty:
+        material: BLACK_STAINED_GLASS_PANE
+      button-ready:
+        material: LIME_CONCRETE
+        name: "<green><bold>SPIN</bold></green>"
+        lore: ["<gray>Click to pull the lever</gray>"]
+        glow: true
+      button-ready-off:
+        material: GREEN_CONCRETE
+        name: "<green><bold>SPIN</bold></green>"
+        lore: ["<gray>Click to pull the lever</gray>"]
+      button-spinning:
+        material: RED_CONCRETE
+        name: "<red><bold>Rolling...</bold></red>"
+      player:
+        name: "<white><player></white>"
+        lore: ["<gray>Good luck!</gray>"]
+      meter-off:
+        material: GRAY_STAINED_GLASS_PANE
+      meter-low:
+        material: LIME_STAINED_GLASS_PANE
+      meter-medium:
+        material: YELLOW_STAINED_GLASS_PANE
+      meter-high:
+        material: RED_STAINED_GLASS_PANE
+      paytable:
+        material: ENCHANTED_BOOK
+        name: "<gold><bold>Prizes</bold></gold>"
+        lore: ["<tiers>"]
+      paytable-line:
+        name: "<tier> <gray><from> to <to></gray>"
+      # For groups with a single rank
+      paytable-line-single:
+        name: "<tier> <gray><from></gray>"
+      result:
+        material: NETHER_STAR
+        name: "<rank> <tier>"
+        lore:
+          - "<red>❤ <hearts> hearts</red>"
+          - "<light_purple>⚗ <potion> potion time</light_purple>"
+          - "<green>✦ <xp> XP</green>"
+          - "<aqua>▣ <slots> extra slots</aqua>"
+        glow: true
+
+  # /tieredsmp for admins
+  main:
+    title: "<#0369A1><bold>TieredSMP Admin</bold></#0369A1>"
+    rows: 6
+    items:
+      start:
+        slot: 13
+        material: NETHER_STAR
+        name: "<gradient:#FFF36B:#FF2E63><bold>Start season</bold></gradient>"
+        lore:
+          - "<gray>Spins a slot machine for every</gray>"
+          - "<gray>online player and deals new ranks.</gray>"
+          - ""
+          - "<gray>Season <white><season></white>, running: <running></gray>"
+          - "<yellow>Click to start</yellow>"
+        glow: true
+      randomize:
+        slot: 20
+        material: ENDER_PEARL
+        name: "<light_purple><bold>Randomize</bold></light_purple>"
+        lore:
+          - "<gray>New random ranks for everyone</gray>"
+          - "<gray>online, at once, no animation.</gray>"
+      reroll:
+        slot: 21
+        material: ENDER_EYE
+        name: "<light_purple><bold>Reroll</bold></light_purple>"
+        lore:
+          - "<gray>New random ranks for everyone</gray>"
+          - "<gray>online, with the slot machine.</gray>"
+      players:
+        slot: 23
+        material: PLAYER_HEAD
+        name: "<aqua><bold>Player list</bold></aqua>"
+        lore: ["<gray>Manage the <white><online></white> players online.</gray>"]
+      rankings:
+        slot: 24
+        material: GOLDEN_HELMET
+        name: "<gold><bold>Current rankings</bold></gold>"
+        lore: ["<gray><white><ranked></white> players have a rank.</gray>"]
+      settings:
+        slot: 29
+        material: COMPARATOR
+        name: "<yellow><bold>Settings</bold></yellow>"
+        lore: ["<gray>Switch features on and off.</gray>"]
+      config:
+        slot: 30
+        material: WRITABLE_BOOK
+        name: "<yellow><bold>Config</bold></yellow>"
+        lore:
+          - "<gray>Change hearts, potion time, XP and</gray>"
+          - "<gray>extra slots of every special rank.</gray>"
+      debug:
+        slot: 32
+        material: REDSTONE_TORCH
+        name: "<red><bold>Debug</bold></red>"
+        lore: ["<gray>Database, memory and hook status.</gray>"]
+      reload:
+        slot: 33
+        material: CLOCK
+        name: "<green><bold>Reload</bold></green>"
+        lore: ["<gray>Loads config.yml again.</gray>"]
+      help:
+        slot: 40
+        material: KNOWLEDGE_BOOK
+        name: "<white><bold>Help</bold></white>"
+        lore: ["<gray>All commands and how ranks work.</gray>"]
+
+  # /tieredsmp for players
+  hub:
+    title: "<#0369A1><bold>TieredSMP</bold></#0369A1>"
+    rows: 5
+    items:
+      profile:
+        slot: 13
+        material: PLAYER_HEAD
+        name: "<white><bold><player></bold></white>"
+        lore:
+          - "<gray>Rank <rank> <tier></gray>"
+          - ""
+          - "<red>❤ <hearts> hearts</red>"
+          - "<light_purple>⚗ <potion> potion time</light_purple>"
+          - "<green>✦ <xp> XP</green>"
+          - "<aqua>▣ <slots> extra slots</aqua>"
+          - ""
+          - "<gray>Kills <white><kills></white>  Deaths <white><deaths></white></gray>"
+          - "<gray>Playtime <white><playtime></white></gray>"
+      rankings:
+        slot: 20
+        material: GOLDEN_HELMET
+        name: "<gold><bold>Rankings</bold></gold>"
+        lore: ["<gray>See who holds which rank.</gray>"]
+      extra-inventory:
+        slot: 22
+        material: ENDER_CHEST
+        name: "<aqua><bold>Extra inventory</bold></aqua>"
+        lore: ["<gray>You have <white><slots></white> extra slots.</gray>"]
+      preferences:
+        slot: 24
+        material: COMPARATOR
+        name: "<yellow><bold>My settings</bold></yellow>"
+        lore: ["<gray>Sounds, particles, titles and bars.</gray>"]
+      close:
+        slot: 40
+        material: BARRIER
+        name: "<red><bold>Close</bold></red>"
+
+  # A player's own settings
+  preferences:
+    title: "<#0369A1><bold>My settings</bold></#0369A1>"
+    rows: 4
+    items:
+      sounds:
+        slot: 10
+        material: NOTE_BLOCK
+        name: "<white><bold>Sounds</bold></white> <state>"
+        lore: ["<gray>Sounds made by TieredSMP.</gray>"]
+      particles:
+        slot: 12
+        material: BLAZE_POWDER
+        name: "<white><bold>Particles</bold></white> <state>"
+        lore: ["<gray>Particles made by TieredSMP.</gray>"]
+      titles:
+        slot: 14
+        material: NAME_TAG
+        name: "<white><bold>Titles</bold></white> <state>"
+        lore: ["<gray>Big text in the middle of the screen.</gray>"]
+      bars:
+        slot: 16
+        material: EXPERIENCE_BOTTLE
+        name: "<white><bold>Boss bar and action bar</bold></white> <state>"
+        lore: ["<gray>Text at the top and above the hotbar.</gray>"]
+      back:
+        slot: 31
+        material: SPECTRAL_ARROW
+        name: "<yellow><bold>Back</bold></yellow>"
+
+  # Online players
+  players:
+    title: "<#0369A1><bold>Players</bold></#0369A1> <#374151><page>/<pages></#374151>"
+    rows: 6
+    items:
+      entry:
+        material: PLAYER_HEAD
+        name: "<rank> <white><player></white>"
+        lore:
+          - "<gray>Tier <tier></gray>"
+          - "<gray>Playtime <white><playtime></white></gray>"
+          - "<gray>Kills <white><kills></white>  Deaths <white><deaths></white></gray>"
+          - ""
+          - "<yellow>Click to manage</yellow>"
+
+  # Everyone with a rank, best first
+  rankings:
+    title: "<#B45309><bold>Rankings</bold></#B45309> <#374151><page>/<pages></#374151>"
+    rows: 6
+    items:
+      entry:
+        material: PLAYER_HEAD
+        name: "<rank> <white><player></white>"
+        lore:
+          - "<gray>Tier <tier></gray>"
+          - "<gray>Playtime <white><playtime></white></gray>"
+          - "<red>❤ <hearts> hearts</red>"
+          - "<green>✦ <xp> XP</green>"
+          - "<light_purple>⚗ <potion> potion time</light_purple>"
+          - "<gray>Status <status></gray>"
+      entry-admin-hint:
+        name: "<yellow>Click to manage</yellow>"
+      empty:
+        slot: 22
+        material: COBWEB
+        name: "<gray>Nobody has a rank yet</gray>"
+      filter-all:
+        slot: 52
+        material: HOPPER
+        name: "<yellow>Showing all ranks</yellow>"
+        lore: ["<gray>Click to show special ranks only</gray>"]
+      filter-special:
+        slot: 52
+        material: HOPPER
+        name: "<yellow>Showing special ranks</yellow>"
+        lore: ["<gray>Click to show all ranks</gray>"]
+        glow: true
+
+  # Manage one player
+  manage:
+    title: "<#0369A1><bold>Manage</bold></#0369A1> <#374151><player></#374151>"
+    rows: 6
+    items:
+      head:
+        slot: 4
+        material: PLAYER_HEAD
+        name: "<white><bold><player></bold></white>"
+        lore: ["<gray>Status <status></gray>"]
+      rank:
+        slot: 10
+        material: GOLDEN_HELMET
+        name: "<gold>Current rank</gold> <rank>"
+        lore:
+          - "<gray>Tier <tier></gray>"
+          - "<gray>Best rank <best_rank></gray>"
+          - "<gray>Last change <white><last_change></white></gray>"
+      playtime:
+        slot: 11
+        material: CLOCK
+        name: "<yellow>Playtime</yellow>"
+        lore: ["<white><playtime></white>"]
+      health:
+        slot: 12
+        material: GOLDEN_APPLE
+        name: "<red>Health</red>"
+        lore: ["<white><health></white>"]
+      experience:
+        slot: 13
+        material: EXPERIENCE_BOTTLE
+        name: "<green>XP level</green>"
+        lore: ["<white><level></white>"]
+      extra-inventory:
+        slot: 14
+        material: ENDER_CHEST
+        name: "<aqua>Extra inventory</aqua>"
+        lore: ["<gray><white><slots></white> slots unlocked</gray>"]
+      bonuses:
+        slot: 15
+        material: BEACON
+        name: "<light_purple>Current bonuses</light_purple>"
+        lore:
+          - "<red>❤ <hearts> hearts</red>"
+          - "<light_purple>⚗ <potion> potion time</light_purple>"
+          - "<green>✦ <xp> XP</green>"
+          - "<aqua>▣ <slots> extra slots</aqua>"
+      statistics:
+        slot: 16
+        material: PAPER
+        name: "<white>Statistics</white>"
+        lore:
+          - "<gray>Kills <white><kills></white>  Deaths <white><deaths></white></gray>"
+          - "<gray>Rank swaps <white><swaps></white></gray>"
+          - "<gray>Stolen <white><stolen></white>  Lost <white><lost></white></gray>"
+      promote:
+        slot: 28
+        material: LIME_DYE
+        name: "<green><bold>Promote</bold></green>"
+        lore:
+          - "<gray>Click: one rank up</gray>"
+          - "<gray>Shift click: five ranks up</gray>"
+          - "<dark_gray>Swaps with whoever holds that rank</dark_gray>"
+      demote:
+        slot: 29
+        material: ORANGE_DYE
+        name: "<gold><bold>Demote</bold></gold>"
+        lore:
+          - "<gray>Click: one rank down</gray>"
+          - "<gray>Shift click: five ranks down</gray>"
+      random-rank:
+        slot: 30
+        material: ENDER_PEARL
+        name: "<light_purple><bold>Random rank</bold></light_purple>"
+        lore:
+          - "<gray>Click: at once</gray>"
+          - "<gray>Shift click: with the slot machine</gray>"
+      remove-rank:
+        slot: 31
+        material: RED_DYE
+        name: "<red><bold>Remove rank</bold></red>"
+        lore: ["<gray>The player has no rank afterwards.</gray>"]
+      teleport:
+        slot: 32
+        material: ENDER_EYE
+        name: "<aqua><bold>Teleport</bold></aqua>"
+        lore:
+          - "<gray>Click: go to the player</gray>"
+          - "<gray>Shift click: bring the player here</gray>"
+      open-inventory:
+        slot: 33
+        material: CHEST
+        name: "<yellow><bold>Open inventory</bold></yellow>"
+        lore:
+          - "<gray>Click: normal inventory</gray>"
+          - "<gray>Shift click: ender chest</gray>"
+      open-extra-inventory:
+        slot: 34
+        material: ENDER_CHEST
+        name: "<yellow><bold>Open extra inventory</bold></yellow>"
+        lore: ["<gray>Works for offline players too.</gray>"]
+
+  # Feature switches
+  settings:
+    title: "<#0369A1><bold>Settings</bold></#0369A1>"
+    rows: 6
+    items:
+      hearts:
+        slot: 10
+        material: RED_DYE
+        name: "<white><bold>Heart bonus</bold></white> <state>"
+        lore: ["<gray>Extra hearts for special ranks.</gray>"]
+      potions:
+        slot: 11
+        material: DRAGON_BREATH
+        name: "<white><bold>Potion bonus</bold></white> <state>"
+        lore: ["<gray>Longer potion effects.</gray>"]
+      experience:
+        slot: 12
+        material: EXPERIENCE_BOTTLE
+        name: "<white><bold>XP bonus</bold></white> <state>"
+        lore: ["<gray>More XP from orbs.</gray>"]
+      extra-inventory:
+        slot: 13
+        material: ENDER_CHEST
+        name: "<white><bold>Extra inventory</bold></white> <state>"
+        lore: ["<gray>The /einv storage.</gray>"]
+      rank-swap:
+        slot: 14
+        material: DIAMOND_SWORD
+        name: "<white><bold>Rank swapping</bold></white> <state>"
+        lore: ["<gray>Kills swap ranks.</gray>"]
+      swap-mode:
+        slot: 15
+        material: GOLDEN_SWORD
+        name: "<white><bold>Swap mode</bold></white> <aqua><value></aqua>"
+        lore:
+          - "<gray>ALWAYS: every kill swaps</gray>"
+          - "<gray>UPGRADE_ONLY: only if the killer</gray>"
+          - "<gray>gets a better rank</gray>"
+      late-join:
+        slot: 16
+        material: OAK_DOOR
+        name: "<white><bold>Ranks for late joiners</bold></white> <state>"
+        lore: ["<gray>New players get a rank without bonuses.</gray>"]
+      animation:
+        slot: 19
+        material: JUKEBOX
+        name: "<white><bold>Slot machine</bold></white> <state>"
+        lore: ["<gray>Animation of start and reroll.</gray>"]
+      screen:
+        slot: 20
+        material: ITEM_FRAME
+        name: "<white><bold>Machine screen</bold></white> <aqua><value></aqua>"
+        lore:
+          - "<gray>GUI: slot machine menu</gray>"
+          - "<gray>HUD: reels in the title</gray>"
+      speed:
+        slot: 21
+        material: SUGAR
+        name: "<white><bold>Animation speed</bold></white> <aqua><value></aqua>"
+        lore: ["<gray>Click to change</gray>"]
+      lever:
+        slot: 22
+        material: LEVER
+        name: "<white><bold>Lever</bold></white> <state>"
+        lore: ["<gray>Players pull the lever themselves.</gray>"]
+      tab-list:
+        slot: 23
+        material: OAK_SIGN
+        name: "<white><bold>Ranks in the tab list</bold></white> <state>"
+      name-tag:
+        slot: 24
+        material: NAME_TAG
+        name: "<white><bold>Ranks above heads</bold></white> <state>"
+      chat:
+        slot: 25
+        material: WRITABLE_BOOK
+        name: "<white><bold>Ranks in chat</bold></white> <state>"
+        lore: ["<gray>Off if another plugin formats chat.</gray>"]
+      debug:
+        slot: 31
+        material: REDSTONE_TORCH
+        name: "<white><bold>Debug logging</bold></white> <state>"
+
+  # Bonus editor, one item per special rank
+  config:
+    title: "<#0369A1><bold>Bonuses per rank</bold></#0369A1> <#374151><page>/<pages></#374151>"
+    rows: 6
+    items:
+      entry:
+        name: "<rank> <tier>"
+        lore:
+          - "<red>❤ <hearts> hearts</red>"
+          - "<light_purple>⚗ <potion> potion time</light_purple>"
+          - "<green>✦ <xp> XP</green>"
+          - "<aqua>▣ <slots> extra slots</aqua>"
+          - ""
+          - "<yellow>Click to edit</yellow>"
+
+  config-rank:
+    title: "<#0369A1><bold>Edit rank</bold></#0369A1> <#374151><number></#374151>"
+    rows: 4
+    items:
+      hearts:
+        slot: 10
+        material: RED_DYE
+        name: "<red><bold>Hearts</bold></red> <white><value></white>"
+        lore: ["<change-help>"]
+      potion:
+        slot: 12
+        material: DRAGON_BREATH
+        name: "<light_purple><bold>Potion time</bold></light_purple> <white><value></white>"
+        lore: ["<change-help>"]
+      experience:
+        slot: 14
+        material: EXPERIENCE_BOTTLE
+        name: "<green><bold>XP bonus</bold></green> <white><value></white>"
+        lore: ["<change-help>"]
+      slots:
+        slot: 16
+        material: ENDER_CHEST
+        name: "<aqua><bold>Extra slots</bold></aqua> <white><value></white>"
+        lore: ["<change-help>"]
+      change-help:
+        lore:
+          - "<gray>Left click: +<small></gray>"
+          - "<gray>Right click: -<small></gray>"
+          - "<gray>With shift: <large></gray>"
+          - "<gray>Drop key: back to the smooth curve</gray>"
+          - "<dark_gray><source></dark_gray>"
+      source-fixed:
+        name: "Set for this rank in config.yml"
+      source-curve:
+        name: "Filled in between the ranks you set"
+      source-none:
+        name: "This rank is outside the list"
+      back:
+        slot: 31
+        material: SPECTRAL_ARROW
+        name: "<yellow><bold>Back</bold></yellow>"
+
+  debug:
+    title: "<#991B1B><bold>Debug</bold></#991B1B>"
+    rows: 5
+    items:
+      plugin:
+        slot: 10
+        material: NETHER_STAR
+        name: "<white><bold>Plugin</bold></white>"
+        lore:
+          - "<gray>Version <white><version></white> (<commit>)</gray>"
+          - "<gray>Server <white><server></white></gray>"
+          - "<gray>Hooks <white><hooks></white></gray>"
+          - "<gray>Errors <white><errors></white></gray>"
+      database:
+        slot: 12
+        material: BOOKSHELF
+        name: "<white><bold>Database</bold></white>"
+        lore:
+          - "<gray>Type <white><database></white></gray>"
+          - "<gray>Waiting tasks <white><queue></white></gray>"
+          - "<gray>Last write <white><write_millis> ms</white></gray>"
+      memory:
+        slot: 14
+        material: REDSTONE
+        name: "<white><bold>Server</bold></white>"
+        lore:
+          - "<gray>TPS <white><tps></white></gray>"
+          - "<gray>Tick time <white><mspt> ms</white></gray>"
+          - "<gray>Memory <white><memory></white></gray>"
+      cache:
+        slot: 16
+        material: CHEST
+        name: "<white><bold>Loaded data</bold></white>"
+        lore:
+          - "<gray>Season <white><season></white>, running <white><running></white></gray>"
+          - "<gray>Ranked players <white><ranked></white></gray>"
+          - "<gray>Profiles <white><profiles></white></gray>"
+          - "<gray>Open extra inventories <white><einv></white></gray>"
+          - "<gray>Slot machines <white><machines></white></gray>"
+      logging:
+        slot: 29
+        material: REDSTONE_TORCH
+        name: "<white><bold>Debug logging</bold></white> <state>"
+        lore: ["<gray>Click to switch</gray>"]
+      preview:
+        slot: 31
+        material: JUKEBOX
+        name: "<gold><bold>Preview slot machine</bold></gold>"
+        lore:
+          - "<gray>Click: random rank</gray>"
+          - "<gray>Shift click: jackpot</gray>"
+          - "<gray>Right click: no bonus</gray>"
+          - "<dark_gray>Your real rank does not change</dark_gray>"
+      save:
+        slot: 33
+        material: WRITABLE_BOOK
+        name: "<green><bold>Save now</bold></green>"
+        lore: ["<gray>Writes all changed data to the database.</gray>"]
+      back:
+        slot: 40
+        material: SPECTRAL_ARROW
+        name: "<yellow><bold>Back</bold></yellow>"
+
+  help:
+    title: "<#0369A1><bold>Help</bold></#0369A1>"
+    rows: 6
+    items:
+      ranks:
+        slot: 11
+        material: GOLDEN_HELMET
+        name: "<gold><bold>Ranks</bold></gold>"
+        lore:
+          - "<gray>There are <white><max></white> ranks. Rank 1 is the best.</gray>"
+          - "<gray>Ranks 1 to <white><special></white> give bonuses.</gray>"
+          - "<gray>All other ranks play vanilla.</gray>"
+      stealing:
+        slot: 13
+        material: DIAMOND_SWORD
+        name: "<red><bold>Stealing ranks</bold></red>"
+        lore:
+          - "<gray>Kill a player with a special rank</gray>"
+          - "<gray>and you swap ranks with them.</gray>"
+      bonuses:
+        slot: 15
+        material: BEACON
+        name: "<light_purple><bold>Bonuses</bold></light_purple>"
+        lore:
+          - "<gray>More hearts, longer potions, extra XP</gray>"
+          - "<gray>and extra inventory space with /einv.</gray>"
+      command:
+        slot: [19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43]
+        material: PAPER
+        name: "<white><command></white>"
+        lore: ["<gray><description></gray>"]
+
+  confirm:
+    title: "<#991B1B><bold>Are you sure?</bold></#991B1B>"
+    rows: 3
+    items:
+      "yes":
+        slot: 11
+        material: LIME_CONCRETE
+        name: "<green><bold>Yes</bold></green>"
+        lore: ["<gray><question></gray>"]
+      "no":
+        slot: 15
+        material: RED_CONCRETE
+        name: "<red><bold>No</bold></red>"
+        lore: ["<gray>Nothing changes</gray>"]
+      question-start:
+        name: "Every rank is wiped and a new season starts."
+      question-reroll:
+        name: "Everyone online gets a new random rank."
+      question-randomize:
+        name: "Everyone online gets a new random rank."
+      question-remove:
+        name: "The player loses their rank."
+
+  # /einv
+  extra-inventory:
+    title: "<#0E7490><bold>Extra inventory</bold></#0E7490> <#374151><slots> slots</#374151>"
+    title-other: "<#0E7490><bold><player></bold></#0E7490> <#374151><slots> slots</#374151>"
+    rows: 6
+    items:
+      locked:
+        material: GRAY_STAINED_GLASS_PANE
+        name: "<gray>Locked</gray>"
+        lore: ["<gray>Unlocks at rank <white><unlock></white></gray>"]
+      locked-with-item:
+        material: ORANGE_STAINED_GLASS_PANE
+        name: "<gold>Locked, item stored</gold>"
+        lore:
+          - "<white><amount>x <item></white>"
+          - "<gray>It is safe. Unlocks at rank <white><unlock></white></gray>"
+
+# ------------------------------------------------------------------------------
+#  Help texts of the commands
+# ------------------------------------------------------------------------------
+command-help:
+  menu: "Opens the menu"
+  start: "Deals new ranks to everyone online with the slot machine"
+  reroll: "Rolls again for everyone online, or for one player"
+  randomize: "New random ranks for everyone online, without animation"
+  setrank: "Gives a player a rank"
+  removerank: "Takes a player's rank away"
+  swap: "Swaps the ranks of two players"
+  givebonus: "Applies a player's bonuses again, or lends them those of a rank"
+  info: "Shows a player's rank, bonuses and statistics"
+  list: "Lists the ranked players"
+  reset: "Removes all ranks and ends the season"
+  reload: "Loads config.yml again"
+  debug: "Shows status, switches debug logging or previews the slot machine"
+  einv: "Opens your extra inventory"
+  playtime: "Shows your total playtime"

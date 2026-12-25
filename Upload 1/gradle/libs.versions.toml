@@ -1,0 +1,29 @@
+# Every external version used by the build lives in this one file.
+
+[versions]
+paper = "1.21.11-R0.1-SNAPSHOT"
+placeholderapi = "2.11.6"
+luckperms = "5.4"
+bstats = "3.1.0"
+shadow = "8.3.8"
+junit = "6.0.3"
+mockbukkit = "4.116.3"
+sqlite = "3.49.1.0"
+slf4j = "2.0.16"
+
+[libraries]
+paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
+placeholderapi = { module = "me.clip:placeholderapi", version.ref = "placeholderapi" }
+luckperms-api = { module = "net.luckperms:api", version.ref = "luckperms" }
+bstats-bukkit = { module = "org.bstats:bstats-bukkit", version.ref = "bstats" }
+
+# Test-only libraries. None of these end up in the plugin jar.
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+mockbukkit = { module = "org.mockbukkit.mockbukkit:mockbukkit-v1.21", version.ref = "mockbukkit" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite" }
+slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
+
+[plugins]
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }

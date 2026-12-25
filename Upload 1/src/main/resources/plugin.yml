@@ -1,0 +1,40 @@
+name: TieredSMP
+version: '${version}'
+main: dev.tieredsmp.TieredSMPPlugin
+api-version: '${minecraftVersion}'
+description: Ranked survival with 1000 ranks, 40 special ranks with bonuses, rank stealing and a casino slot machine roll.
+authors: [TieredSMP Contributors]
+
+# These plugins are optional. TieredSMP uses them when they are installed.
+softdepend: [PlaceholderAPI, LuckPerms, Vault]
+
+commands:
+  tieredsmp:
+    description: Opens the TieredSMP menu and runs every TieredSMP command.
+    usage: /<command> help
+    aliases: [tsmp, tiered]
+  einv:
+    description: Opens your extra inventory (ranks 20 to 1).
+    usage: /<command>
+    aliases: [extrainventory]
+  playtime:
+    description: Shows your total playtime.
+    usage: /<command> [player]
+    aliases: [pt]
+
+permissions:
+  tieredsmp.admin:
+    description: Every admin command and the admin menus.
+    default: op
+    children:
+      tieredsmp.use: true
+      tieredsmp.einv: true
+  tieredsmp.use:
+    description: Player menu, rankings, info and playtime.
+    default: true
+  tieredsmp.einv:
+    description: Use the extra inventory with /einv (a rank with slots is still needed).
+    default: true
+  tieredsmp.bypass:
+    description: Kills by or of this player never swap ranks. Meant for staff on duty.
+    default: false
